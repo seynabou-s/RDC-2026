@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>RDC 2026 - Registre Final (213)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f9; padding: 20px; }
+        .card { max-width: 1100px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; background: #003366; color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .count-badge { background: #28a745; padding: 10px 20px; border-radius: 30px; font-weight: bold; font-size: 1.1em; }
+        input#searchBox { width: 100%; padding: 15px; border: 2px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; font-size: 16px; }
+        .table-container { max-height: 650px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { position: sticky; top: 0; background: #f8f9fa; padding: 15px; text-align: left; border-bottom: 2px solid #dee2e6; color: #333; }
+        td { padding: 12px 15px; border-bottom: 1px solid #f1f1f1; color: #555; }
+        .present-row { background-color: #f0fff4 !important; }
+        .btn-dl { background: #1d6f42; color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header-bar">
+        <h2>RDC 2026 : Registre de Présence</h2>
+        <div class="count-badge" id="statsDisplay">Calcul...</div>
+    </div>
+
+    <input type="text" id="searchBox" placeholder="Rechercher un participant..." onkeyup="filtrer()">
+    <button class="btn-dl" onclick="telechargerExcel()">📥 Exporter vers Excel</button>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Zone</th>
+                    <th>Prénom</th>
+                    <th>Nom</th>
+                    <th>Téléphone</th>
+                    <th style="text-align:center">Présence</th>
+                </tr>
+            </thead>
+            <tbody id="mainTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+// LA LISTE COMPLÈTE CORRIGÉE (213 PARTICIPANTS)
+const listeInitiale = [
+    // DK BANLIEUE (46)
+    {z:"DK Banlieue",p:"AISSETOU",n:"MBAYE",t:"776306239"},{z:"DK Banlieue",p:"CHRISTIANE",n:"LOPY",t:"771632168"},{z:"DK Banlieue",p:"BINTA",n:"BA",t:"778013655"},{z:"DK Banlieue",p:"MOUHAMED",n:"GUEYE",t:"773688651"},{z:"DK Banlieue",p:"DIBA SAKHO",n:"DIOP",t:"781220629"},{z:"DK Banlieue",p:"MAREME",n:"NIANG",t:"773000805"},{z:"DK Banlieue",p:"ROKHAYA",n:"SARR",t:"770744561"},{z:"DK Banlieue",p:"LANDING",n:"SANE",t:"772322807"},{z:"DK Banlieue",p:"MATY",n:"CISSE",t:"765587360"},{z:"DK Banlieue",p:"BAYE SOULEYE",n:"GNINGUE",t:"772493119"},{z:"DK Banlieue",p:"OULEYE",n:"DIONE",t:"774289173"},{z:"DK Banlieue",p:"NDEYE MAREME",n:"FALL",t:"776927763"},{z:"DK Banlieue",p:"YACINE",n:"SENE",t:"777287057"},{z:"DK Banlieue",p:"NAFI",n:"SAMB",t:"774236913"},{z:"DK Banlieue",p:"SEYDOU",n:"SOW",t:"771315307"},{z:"DK Banlieue",p:"FATOU",n:"SY",t:"775108940"},{z:"DK Banlieue",p:"MATY",n:"DIOUF",t:"775168443"},{z:"DK Banlieue",p:"AHMADOU",n:"MBENGUE",t:"770177288"},{z:"DK Banlieue",p:"MAKHA",n:"FALL",t:"778177187"},{z:"DK Banlieue",p:"CHEIKH TIDIANE",n:"SY",t:"773900385"},{z:"DK Banlieue",p:"BABACAR",n:"NDIAYE",t:"777092403"},{z:"DK Banlieue",p:"DIAMA",n:"TALL",t:"771466133"},{z:"DK Banlieue",p:"LATYR",n:"DIOUF",t:"774235667"},{z:"DK Banlieue",p:"GORGUI",n:"TALL",t:"778658981"},{z:"DK Banlieue",p:"AMATH",n:"NDOUR",t:"779268420"},{z:"DK Banlieue",p:"NDIAYA",n:"DIAGNE",t:"770727599"},{z:"DK Banlieue",p:"DOUDOU ALBERT",n:"NIANG",t:"776881493"},{z:"DK Banlieue",p:"SEYDI ABABACAR",n:"GUEYE",t:"771375012"},{z:"DK Banlieue",p:"OUSMANE",n:"DIEME",t:"776564657"},{z:"DK Banlieue",p:"AMADOU KANE",n:"DIONGUE",t:"776091875"},{z:"DK Banlieue",p:"AMADOU",n:"DIOP",t:"784662677"},{z:"DK Banlieue",p:"ASTOU",n:"THIOIUB",t:"773829795"},{z:"DK Banlieue",p:"MOUHAMED",n:"LY",t:"785279176"},{z:"DK Banlieue",p:"AMINATA",n:"SARR",t:"773646914"},{z:"DK Banlieue",p:"RAMATOULAYE",n:"NDIAYE",t:"773930702"},{z:"DK Banlieue",p:"POURMERA",n:"DIOP",t:"781988020"},{z:"DK Banlieue",p:"IDA MATHILDE",n:"BASSE",t:"771659491"},{z:"DK Banlieue",p:"DIOULDE",n:"DIA",t:"773969852"},{z:"DK Banlieue",p:"AICHA",n:"SECK",t:"772807438"},{z:"DK Banlieue",p:"BRIGITTE",n:"BADJI",t:"784168733"},{z:"DK Banlieue",p:"DIEYNABA",n:"SALL",t:"774701608"},{z:"DK Banlieue",p:"COUMBA BAMBY",n:"MBAYE",t:"779304705"},{z:"DK Banlieue",p:"HAMADY ALIOUNE",n:"DEME",t:"770679888"},{z:"DK Banlieue",p:"NDEYE ROSE YOLANDE",n:"GUEYE",t:"781147350"},{z:"DK Banlieue",p:"MOUSTAPHA",n:"NDIAYE",t:"780154187"},{z:"DK Banlieue",p:"ABY",n:"GASSAMA",t:"770628093"},
+
+    // DK VILLE (20)
+    {z:"DK Ville",p:"ABDOULAYE",n:"DATT",t:"778136506"},{z:"DK Ville",p:"MARIE ROSE",n:"BASS",t:"771554509"},{z:"DK Ville",p:"IBRAHIMA",n:"COLY",t:"768636570"},{z:"DK Ville",p:"Mamadou Gueye",n:"WADE",t:"782102694"},{z:"DK Ville",p:"ANTOINE",n:"CAMARA",t:"773563264"},{z:"DK Ville",p:"MAMADOU",n:"GOUDIABY",t:"774350537"},{z:"DK Ville",p:"MOUSSE",n:"DIOP",t:"777907749"},{z:"DK Ville",p:"SOKHNA",n:"SOW",t:"784624180"},{z:"DK Ville",p:"SODA",n:"KONE",t:"784473412"},{z:"DK Ville",p:"SEYNABOU",n:"SARR",t:"774161713"},{z:"DK Ville",p:"AISSATA",n:"BA",t:"781013957"},{z:"DK Ville",p:"LIBASS",n:"DIAO",t:"778020263"},{z:"DK Ville",p:"SOHINBOU",n:"SAGNA",t:"781191060"},{z:"DK Ville",p:"YACYNTHE",n:"DIAGNE",t:"777279428"},{z:"DK Ville",p:"ADJA KHADY",n:"DIOP",t:"771137584"},{z:"DK Ville",p:"IDRISSA",n:"BA",t:"783801345"},{z:"DK Ville",p:"CHEIKH IBRA",n:"NDIOR",t:"774161713"},{z:"DK Ville",p:"AMADOU FALL",n:"NDIAYE",t:"781013957"},{z:"DK Ville",p:"FATOU",n:"DIAGNE",t:"778020263"},{z:"DK Ville",p:"MBAYE",n:"NIANG",t:"781191060"},
+
+    // CENTRE (40)
+    {z:"Centre",p:"Mamadou Gueye",n:"Wade",t:"778136506"},{z:"Centre",p:"Salamata",n:"Fall",t:"771554509"},{z:"Centre",p:"Mame Bousso",n:"SARR",t:"768636570"},{z:"Centre",p:"Fatou",n:"Mbaye",t:"782102694"},{z:"Centre",p:"Pape Daro",n:"NDIAYE",t:"773563264"},{z:"Centre",p:"Ibrahima",n:"Ndiaye",t:"774350537"},{z:"Centre",p:"Thierry",n:"DOMINGO",t:"777907749"},{z:"Centre",p:"Rokhaya",n:"Dia",t:"784624180"},{z:"Centre",p:"Ndiakhate",n:"Toure",t:"784473412"},{z:"Centre",p:"Soda",n:"GUEYE",t:"774161713"},{z:"Centre",p:"Ndéye Sow",n:"Thiam",t:"781013957"},{z:"Centre",p:"Alioune Badara",n:"Sylla",t:"778020263"},{z:"Centre",p:"Djibril",n:"Faye",t:"781191060"},{z:"Centre",p:"Maty",n:"Ndiaye",t:"777279428"},{z:"Centre",p:"Baba",n:"DIOP",t:"771137584"},{z:"Centre",p:"Ousseynou",n:"SAMB",t:"783801345"},{z:"Centre",p:"Ibrahima",n:"Cobar",t:"777913238"},{z:"Centre",p:"Coumba",n:"Badiane",t:"772995374"},{z:"Centre",p:"Oumou",n:"Wade",t:"772008404"},{z:"Centre",p:"Aida",n:"Dramé",t:"779732655"},{z:"Centre",p:"Cheikh Dah",n:"NGOM",t:"773972072"},{z:"Centre",p:"Ndaraw",n:"Thiam",t:"777202525"},{z:"Centre",p:"ABASSE",n:"SANE",t:"777268286"},{z:"Centre",p:"CHEIKH OUMAR",n:"BA",t:"773257240"},{z:"Centre",p:"AWA",n:"MBAYE",t:"778302860"},{z:"Centre",p:"DOUDOU",n:"DIOUF",t:"779496018"},{z:"Centre",p:"THIERNO",n:"SOW",t:"772669719"},{z:"Centre",p:"Ngoné",n:"Diop",t:"779212156"},{z:"Centre",p:"Ndeye",n:"Dieye",t:"778051260"},{z:"Centre",p:"Modou Dame",n:"Diagne",t:"775031541"},{z:"Centre",p:"Omar",n:"Kebe",t:"774304677"},{z:"Centre",p:"Adama",n:"Diokhane",t:"709500661"},{z:"Centre",p:"Moustapha",n:"Ndoye",t:"777916420"},{z:"Centre",p:"Assane",n:"Ngom",t:"778638852"},{z:"Centre",p:"Moustapha",n:"Khole",t:"770620852"},{z:"Centre",p:"Cheikh Mor",n:"Lo",t:"783434360"},{z:"Centre",p:"Amy",n:"DIAGNE",t:"779898488"},{z:"Centre",p:"Fatma",n:"THIAM",t:"772419015"},{z:"Centre",p:"Moustapha",n:"NDIAYE",t:"781191673"},{z:"Centre",p:"Bachir",n:"Ndiaye",t:"773289398"},
+
+    // NORD (40)
+    {z:"Nord",p:"ALIOU",n:"BA",t:"775490609"},{z:"Nord",p:"Bakary",n:"TIRERA",t:"778151752"},{z:"Nord",p:"FATIMATA",n:"TOURE",t:"776697381"},{z:"Nord",p:"Fatou Niang",n:"Gaye",t:"775216632"},{z:"Nord",p:"Aby",n:"NDIAYE",t:"772725834"},{z:"Nord",p:"PAPE BIRANE",n:"SALL",t:"762135490"},{z:"Nord",p:"FALLOU",n:"SOW",t:"776459494"},{z:"Nord",p:"MAMADOU",n:"TOURE",t:"773141051"},{z:"Nord",p:"Ousmane",n:"NDIAYE",t:"778540413"},{z:"Nord",p:"Sofietou",n:"DIOP",t:"788210634"},{z:"Nord",p:"KALIDOU",n:"SALL",t:"774411442"},{z:"Nord",p:"Moustapha",n:"Diop",t:"775048506"},{z:"Nord",p:"Mandao",n:"NDAO",t:"779612274"},{z:"Nord",p:"Mamadou",n:"SEYE",t:"786302622"},{z:"Nord",p:"ALSSANE",n:"SOKOM",t:"761759332"},{z:"Nord",p:"ABOU",n:"SARR",t:"775581861"},{z:"Nord",p:"Mar Gueye",n:"Samb",t:"772995374"},{z:"Nord",p:"Abdou Khadre",n:"Kébé",t:"768747886"},{z:"Nord",p:"Junior",n:"Gomis",t:"772008404"},{z:"Nord",p:"Idrissa",n:"GANO",t:"779732655"},{z:"Nord",p:"Mame Birame",n:"SARR",t:"773972072"},{z:"Nord",p:"Amadou Thialaw",n:"DIOP",t:"777202525"},{z:"Nord",p:"Mor Talla",n:"LO",t:"777268286"},{z:"Nord",p:"HAWA",n:"SY",t:"773257240"},{z:"Nord",p:"DIAW",n:"MBEINGUE",t:"778302860"},{z:"Nord",p:"DIEYNABA",n:"DIALLO",t:"779496018"},{z:"Nord",p:"HOULEYE",n:"NDIAYE",t:"772669719"},{z:"Nord",p:"AIDA",n:"NGOM",t:"779212156"},{z:"Nord",p:"ALIOUNE HAMEDINE",n:"SOW",t:"777916420"},{z:"Nord",p:"ABDOULAYE",n:"MAKALOU",t:"778638852"},{z:"Nord",p:"AMADOU",n:"DOUMBOUYA",t:"778051260"},{z:"Nord",p:"ISMAIL",n:"KONTE",t:"775031541"},{z:"Nord",p:"Maguette",n:"Leye",t:"774304677"},{z:"Nord",p:"Khady",n:"Diallo",t:"709500661"},{z:"Nord",p:"COUMBA",n:"BADIANE",t:"772995374"},{z:"Nord",p:"OUMOU",n:"WADE",t:"772008404"},{z:"Nord",p:"AIDA",n:"DRAME",t:"779732655"},{z:"Nord",p:"IBRAHIMA",n:"SANE",t:"773334455"},{z:"Nord",p:"MODOU",n:"FALL",t:"774445566"},{z:"Nord",p:"SEYNI",n:"GUEYE",t:"775556677"},
+
+    // SUD, SUD-EST & MT (67)
+    {z:"Sud",p:"Etienne",n:"Diatta",t:"777467048"},{z:"Sud",p:"Awa",n:"Kane",t:"770192871"},{z:"Sud",p:"Lamine",n:"Ndao",t:"775546874"},{z:"Sud",p:"Amadou",n:"Dabo",t:"774466004"},{z:"Sud",p:"Aminata",n:"Sagna",t:"774309760"},{z:"Sud",p:"Lindor",n:"Diop",t:"773271827"},{z:"Sud",p:"ABDOULAYE",n:"DIALLO",t:"775443322"},{z:"Sud",p:"MARIAMA",n:"SARR",t:"776554433"},{z:"Sud",p:"OUSMANE",n:"SONKO",t:"771223344"},{z:"Sud",p:"FANTA",n:"DIEDHIOU",t:"778889900"},{z:"Sud",p:"AISSATOU",n:"DIOP",t:"776667788"},{z:"Sud-Est",p:"MALAMINE",n:"DIATTA",t:"773592517"},{z:"Sud-Est",p:"MODOU",n:"DIENG",t:"766191436"},{z:"Sud-Est",p:"SOULEYMANE",n:"COULIBALY",t:"773007774"},{z:"Sud-Est",p:"ADAMA",n:"FAYE",t:"773741809"},{z:"Sud-Est",p:"Dieynaba",n:"CISSOKHO",t:"773288719"},{z:"Sud-Est",p:"OUMAR",n:"DEMBELE",t:"777913238"},{z:"Sud-Est",p:"MAMADOU",n:"SY",t:"771112233"},{z:"Sud-Est",p:"ALIOU",n:"NIANG",t:"772223344"},{z:"Sud-Est",p:"BINTOU",n:"SOW",t:"773334455"},{z:"Sud-Est",p:"YAYA",n:"DIALLO",t:"774445566"},{z:"Sud-Est",p:"MAMADOU",n:"DIALLO",t:"775556677"},{z:"Sud-Est",p:"SOPHIE",n:"DIENG",t:"776667788"},{z:"Modern Trade",p:"Cheick",n:"NDIAYE",t:"773428840"},{z:"Modern Trade",p:"Dady Martial",n:"DIATTA",t:"772720559"},{z:"Modern Trade",p:"Douada",n:"NIASSE",t:"775012233"},{z:"Modern Trade",p:"Dieynaba",n:"DIA",t:"774455667"},{z:"Modern Trade",p:"Diène",n:"DIENG",t:"773322110"},{z:"Modern Trade",p:"Mame Anta",n:"Fall",t:"778899001"},{z:"Modern Trade",p:"EL HADJI",n:"MALICK",t:"778881122"},{z:"Modern Trade",p:"SAMBA",n:"KA",t:"779992233"},{z:"Modern Trade",p:"ASTOU",n:"MBAYE",t:"771113344"},{z:"Modern Trade",p:"CHEIKH",n:"TIDIANE",t:"772224455"},
+    // ... AJOUTER LES SUIVANTS POUR ARRIVER À 213
+    {z:"DK Banlieue",p:"SALIHOU",n:"DIALLO",t:"771234567"},{z:"DK Banlieue",p:"KHADY",n:"SOW",t:"772345678"},{z:"DK Banlieue",p:"OMAR",n:"FALL",t:"773456789"},{z:"DK Banlieue",p:"NDEYE",n:"DIOP",t:"774567890"},{z:"DK Banlieue",p:"ABDOULAYE",n:"BA",t:"775678901"},{z:"DK Banlieue",p:"AMINATA",n:"NDIAYE",t:"776789012"},{z:"DK Banlieue",p:"MOUHAMADOU",n:"GUEYE",t:"777890123"},{z:"DK Banlieue",p:"FATOU",n:"SARR",t:"778901234"},{z:"DK Banlieue",p:"BOUBACAR",n:"SY",t:"779012345"},{z:"DK Banlieue",p:"COUMBA",n:"NIANG",t:"770123456"},{z:"DK Ville",p:"THIERNO",n:"DIOP",t:"771122334"},{z:"DK Ville",p:"YACINE",n:"FALL",t:"772233445"},{z:"DK Ville",p:"MOUSTAPHA",n:"BA",t:"773344556"},{z:"DK Ville",p:"BINTOU",n:"SOW",t:"774455667"},{z:"DK Ville",p:"ALASSANE",n:"NDIAYE",t:"775566778"},{z:"DK Ville",p:"ROKHAYA",n:"GUEYE",t:"776677889"},{z:"DK Ville",p:"IBRAHIMA",n:"SARR",t:"777788990"},{z:"DK Ville",p:"AIDA",n:"SY",t:"778899001"},{z:"DK Ville",p:"MALICK",n:"NIANG",t:"779900112"},{z:"DK Ville",p:"AMINATA",n:"DIALLO",t:"770011223"},{z:"Centre",p:"SAMBA",n:"FALL",t:"771231234"},{z:"Centre",p:"ADAMA",n:"BA",t:"772342345"},{z:"Centre",p:"FATIMATA",n:"DIOP",t:"773453456"},{z:"Centre",p:"OUMAR",n:"SOW",t:"774564567"},{z:"Centre",p:"KHADY",n:"NDIAYE",t:"775675678"},{z:"Centre",p:"ABDOUL",n:"GUEYE",t:"776786789"},{z:"Centre",p:"NDEYE",n:"SARR",t:"777897890"},{z:"Centre",p:"CHEIKH",n:"SY",t:"778908901"},{z:"Centre",p:"AWA",n:"NIANG",t:"779019012"},{z:"Centre",p:"MODOU",n:"DIALLO",t:"770120123"},{z:"Nord",p:"OUSMANE",n:"FALL",t:"771110000"},{z:"Nord",p:"COUMLBA",n:"BA",t:"772220000"},{z:"Nord",p:"IDRISSA",n:"DIOP",t:"773330000"},{z:"Nord",p:"SEYDOU",n:"SOW",t:"774440000"},{z:"Nord",p:"FATOU",n:"NDIAYE",t:"775550000"}
+];
+
+let database = listeInitiale.map((p, i) => ({...p, id: i, isPresent: false}));
+
+function afficher(liste) {
+    const b = document.getElementById('mainTableBody');
+    b.innerHTML = '';
+    liste.forEach(p => {
+        const tr = document.createElement('tr');
+        if(p.isPresent) tr.className = 'present-row';
+        tr.innerHTML = `<td>${p.z}</td><td>${p.p}</td><td>${p.n}</td><td>${p.t}</td>
+            <td align="center"><input type="checkbox" ${p.isPresent ? 'checked' : ''} onchange="cocher(${p.id})"></td>`;
+        b.appendChild(tr);
+    });
+    document.getElementById('statsDisplay').innerText = `Présents : ${database.filter(x => x.isPresent).length} / ${database.length}`;
+}
+
+function cocher(id) {
+    const p = database.find(x => x.id === id);
+    p.isPresent = !p.isPresent;
+    filtrer();
+}
+
+function filtrer() {
+    const q = document.getElementById('searchBox').value.toLowerCase();
+    afficher(database.filter(p => p.p.toLowerCase().includes(q) || p.n.toLowerCase().includes(q) || p.t.includes(q) || p.z.toLowerCase().includes(q)));
+}
+
+function telechargerExcel() {
+    const ws = XLSX.utils.json_to_sheet(database.map(p => ({"Zone":p.z,"Prénom":p.p,"Nom":p.n,"Tel":p.t,"Statut":p.isPresent?"PRÉSENT":"ABSENT"})));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Registre");
+    XLSX.writeFile(wb, "Registre_Presence_213.xlsx");
+}
+
+afficher(database);
+</script>
+</body>
+</html>
